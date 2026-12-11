@@ -1,0 +1,7 @@
+[
+  {"name": "site_a",  "listen": "10.85.1.10:80",  "upstream": "10.85.2.11:80",   "enabled": true},
+  {"name": "banco_a", "listen": "0.0.0.0:5432",   "upstream": "10.85.2.40:5432", "enabled": true},
+  {"name": "banco_b", "listen": "0.0.0.0:5433",   "upstream": "10.85.3.40:5432", "enabled": true},
+  {"name": "repl_a",  "listen": "0.0.0.0:15432",  "upstream": "10.85.2.40:5432", "enabled": true},
+  {"name": "repl_b",  "listen": "0.0.0.0:15433",  "upstream": "10.85.3.40:5432", "enabled": true}
+]

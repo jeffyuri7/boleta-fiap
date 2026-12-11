@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- A bolsa SIMULADA: aceita a ordem e devolve a execução depois de um tempo fixo; a sessão é o que o check profundo testa. -->
+  <ItemGroup>
+    <ProjectReference Include="../Boleta.Comum/Boleta.Comum.csproj" />
+  </ItemGroup>
+</Project>

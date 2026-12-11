@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Plano B, sem Docker: a Boleta inteira num processo só, com o banco simulado em memória. ./local.sh, e o painel abre em http://localhost:8085 -->
+  <ItemGroup>
+    <ProjectReference Include="../Boleta.Comum/Boleta.Comum.csproj" />
+    <ProjectReference Include="../Boleta.Api/Boleta.Api.csproj" />
+    <ProjectReference Include="../Boleta.Bolsa/Boleta.Bolsa.csproj" />
+    <ProjectReference Include="../Boleta.Painel/Boleta.Painel.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boleta · painel</title>
+<style>
+:root{color-scheme:light;--navy:#0b2545;--hbtn:#13335c;--hbd:#2c4f7c;--hmut:#8fb8ec;--ac:#1d5fbf;--ac2:#eaf2fc;--ac3:#cfe0f7;--ink:#13202f;--mut:#5b6b7f;--mut2:#8a97a8;
+--bd:#c5d0de;--bd2:#93a3b8;--bg:#f2f5f9;--card:#fff;--btn:#fff;--linha:#eef2f7;--linha2:#e3e9f1;--seta:#3d4f66;--faixa:#fff;--cliente:#f2f5f9;--relogio:#f7f9fc;--logtxt:#33445a;
+--zona:#f4f6fb;--zonab:#f6f3fb;--roxo:#6b4fbb;--perigobd:#e3a3ab;
+--ok:#1f8a4c;--okf:#e8f6ee;--am:#b7791f;--amf:#fff4d6;--er:#c62f3f;--erf:#fdecee;--azul:#1d5fbf;--verde:#1f8a4c}
+/* o tema escuro é o padrão (como nos outros painéis do curso); o botão do cabeçalho troca para o claro */
+:root[data-tema="escuro"]{color-scheme:dark;--navy:#0a111b;--hbtn:#17253a;--hbd:#2a3c55;--hmut:#7fa6d6;--ac:#5b9cf0;--ac2:#18283d;--ac3:#1f3a5f;--ink:#e3eaf2;--mut:#93a4b8;--mut2:#6f8196;
+--bd:#2a3746;--bd2:#45576c;--bg:#0e141b;--card:#161f2a;--btn:#1d2834;--linha:#223040;--linha2:#223040;--seta:#9fb0c4;--faixa:#121a24;--cliente:#1f2a37;--relogio:#121a24;--logtxt:#b9c6d6;
+--zona:#141c2c;--zonab:#1b1930;--roxo:#a78bfa;--perigobd:#7a3a43;
+--ok:#4ade80;--okf:#123323;--am:#f5b84a;--amf:#3a2e12;--er:#f87171;--erf:#3c1c21;--azul:#6aa8ff;--verde:#4ade80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;border-top:5px solid var(--ac)}
+header h1{font-size:19px;margin:0 8px 0 0}
+.grupo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button,select{font:inherit;font-size:13px;border:1px solid var(--bd2);background:var(--btn);color:var(--ink);border-radius:7px;padding:5px 10px;cursor:pointer}
+select{padding:4px 6px}
+button:hover{border-color:var(--ac)}
+button:disabled{opacity:.5;cursor:wait}
+header button,header select{background:var(--hbtn);color:#fff;border-color:var(--hbd)}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button.perigo{border-color:var(--perigobd)}
+button.perigo.on{background:var(--er);border-color:var(--er);color:#fff}
+button.mini{padding:3px 8px;font-size:12px}
+.badge{font-size:12px;background:var(--hbtn);border-radius:20px;padding:3px 10px;color:#cfe0f7}
+.grupo>span{font-size:12px;color:var(--hmut);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;padding:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px 12px}
+.card h2{font-size:13px;margin:0 0 6px;color:var(--ac);text-transform:uppercase;letter-spacing:.05em}
+.card h2 i{text-transform:none;font-style:normal;color:var(--mut);font-weight:400;letter-spacing:0}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+#diag svg{width:100%;height:auto;display:block}
+.graficos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.85fr);gap:12px}
+.num{font-size:13px;color:var(--mut)} .num b{color:var(--ink);font-size:16px}
+.prob{border-top:1px solid var(--linha2);padding:7px 0}
+.prob:first-of-type{border-top:0}
+.prob .t{font-weight:700;font-size:13px;margin-bottom:5px}
+.prob .t i{font-style:normal;color:var(--mut);font-weight:400}
+.linha{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg{display:inline-flex}
+.seg button{border-radius:0;margin:0}
+.seg button:first-child{border-radius:7px 0 0 7px}
+.seg button:last-child{border-radius:0 7px 7px 0;border-left:0}
+.seg button.on[data-v="true"]{background:var(--er);border-color:var(--er);color:#fff}
+.seg button.on[data-v="false"]{background:var(--ok);border-color:var(--ok);color:#fff}
+.linha label,.linha .rot{font-size:12px;color:var(--mut)}
+.sep{width:1px;height:22px;background:var(--linha2);margin:0 2px}
+.res{font-size:13px}
+.res section{border-top:1px solid var(--linha2);padding:8px 0}
+.res section:first-of-type{border-top:0;padding-top:0}
+.res h3{font-size:13px;margin:0 0 5px}
+.res table{border-collapse:collapse;width:100%}
+.res td,.res th{padding:2px 4px;border-bottom:1px solid var(--linha);text-align:left;font-weight:400}
+.res th{color:var(--mut);font-size:12px}
+.res td.n,.res th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res .obs{color:var(--mut)}
+.ok{color:var(--ok)} .er{color:var(--er)} .am{color:var(--am)}
+.grande{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpis{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0}
+.kpis div{min-width:90px} .kpis small{display:block;color:var(--mut);font-size:11.5px}
+.relogios{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:4px}
+.relogio{border:1px solid var(--bd);border-radius:8px;padding:5px 7px;background:var(--relogio)}
+.relogio .r{font-size:12px;color:var(--mut)}
+.relogio .d{font-size:11px;color:var(--mut)}
+.nota{font-size:12px;color:var(--mut);margin:4px 0 0}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--logtxt);max-height:190px;overflow:auto;white-space:pre-wrap}
+@media (min-width:1101px){
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  header{flex:0 0 auto}
+  main{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr)}
+  .col{min-height:0}
+  #diag{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  #diag svg{flex:1 1 auto;min-height:0;height:100%}
+  .graficos{flex:0 0 auto}
+  .graficos svg{display:block;width:100%;height:clamp(80px,17vh,200px)}
+  #controles{flex:0 0 auto}
+  #resultados{flex:1 1 0;min-height:80px;overflow:auto}
+  #cartaolog{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  #log{flex:1 1 0;height:0;min-height:0;max-height:none}
+  .col:last-child{overflow-y:auto}
+}
+@media (min-width:1101px) and (max-height:860px){
+  .card{padding:7px 10px} .prob{padding:4px 0} .prob .t{margin-bottom:3px}
+  button,select{padding:4px 9px;font-size:12.5px} main{gap:8px;padding:8px} .col{gap:8px} .graficos{gap:8px}
+}
+@media (min-width:1101px) and (max-width:1500px){ main{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)} }
+@media (max-width:1100px){main{grid-template-columns:1fr} .graficos{grid-template-columns:1fr 1fr} #cartaolog{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Boleta · painel</h1>
+  <span class="badge" id="modo">…</span>
+  <span class="badge" id="ocupado" style="display:none;background:#b7791f;color:#fff"></span>
+  <div class="grupo" id="versoes"><span>versão</span></div>
+  <div class="grupo"><span>carga</span><button id="carga">Carga contínua</button>
+    <select id="taxa" title="ordens por segundo (varejo 60%, assessorias 25%, robôs 15%)"><option>60</option><option selected>120</option><option>150</option><option>200</option></select></div>
+  <div class="grupo" style="margin-left:auto"><button id="zerar">Zerar tudo</button><button id="tema" title="trocar o tema">☀</button></div>
+</header>
+<main>
+  <div class="col">
+    <div class="card" id="diag"><h2 id="titdiag">A Boleta</h2><svg id="svg" viewBox="0 0 1100 620" preserveAspectRatio="xMidYMin meet"></svg></div>
+    <div class="graficos">
+      <div class="card"><h2>Vazão <i>(ordens aceitas e recusadas por segundo, pela entrada)</i></h2><div class="num" id="nvazao"></div><svg id="gvazao" viewBox="0 0 520 150"></svg></div>
+      <div class="card"><h2>Tempo da ordem <i>(p95 e p50, do clique à confirmação)</i></h2><div class="num" id="np95"></div><svg id="gp95" viewBox="0 0 520 150"></svg></div>
+      <div class="card" id="cartaolog"><h2>O que as peças contam</h2><div id="log"></div></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card" id="controles">
+      <h2>As demonstrações</h2>
+      <div class="prob"><div class="t">1.6 · A abertura do pregão <i>· o limite numa linha × cotas; a instância maior</i></div><div class="linha">
+        <button data-a="zerar">Zerar tudo</button>
+        <span class="sep"></span>
+        <span class="rot">mais instâncias:</span>
+        <button data-a="curva" data-v="linha" data-on="curva_linha">Limite numa linha</button>
+        <button data-a="curva" data-v="cotas" data-on="curva_cotas">Cotas</button></div>
+        <div class="linha" style="margin-top:5px"><span class="rot">uma instância maior, com o limite:</span>
+        <span class="seg" title="o modo do limite agora: vale para a Instância maior e para a carga contínua"><button class="mini" data-k="linha" data-v="true">numa linha</button><button class="mini" data-k="linha" data-v="false">cotas</button></span>
+        <button data-a="medir_vertical" data-on="vertical">Instância maior</button></div>
+        <div class="linha" style="margin-top:5px"><span class="rot">na roda agora (para a carga contínua):</span>
+        <button class="mini" data-k="na_roda" data-v="1">1</button><button class="mini" data-k="na_roda" data-v="2">2</button>
+        <button class="mini" data-k="na_roda" data-v="4">4</button><button class="mini" data-k="na_roda" data-v="8">8</button>
+        <span class="rot">instâncias</span></div></div>
+      <div class="prob"><div class="t">2.4 · Perder uma instância na abertura <i>· 150 ordens/s</i></div><div class="linha">
+        <button data-a="n_justas" data-on="n_justas">N justas</button>
+        <button class="perigo" data-k="derrubar" data-v="tog">Derrubar uma instância</button>
+        <button data-a="n_mais_1" data-on="n_mais_1">N+1</button></div></div>
+      <div class="prob"><div class="t">3.6 · O roteador travado e a troca de site</div><div class="linha">
+        <button data-k="check" data-v="l4">Check raso</button>
+        <button class="perigo" data-k="travar" data-v="tog">Travar uma instância</button>
+        <button data-k="check" data-v="l7">Check L7</button>
+        <button data-k="check" data-v="profundo">Check profundo</button>
+        <button class="perigo" data-k="bolsa_oscila" data-v="tog">Bolsa oscila</button></div>
+        <div class="linha" style="margin-top:5px"><span class="rot">o cliente chega por:</span>
+        <button data-k="troca_modo" data-v="dns">DNS com TTL 30 s</button>
+        <button data-k="troca_modo" data-v="fixo">Endereço fixo</button>
+        <span class="sep"></span>
+        <button class="perigo" data-k="cair_site_a" data-v="tog">Derrubar o site A</button></div></div>
+      <div class="prob"><div class="t">4.4 · Derrubar o primário <i>· RPO: as ordens confirmadas que sumiram</i></div><div class="linha">
+        <button data-k="replicacao" data-v="assincrona-400">Assíncrona</button>
+        <button class="perigo" data-a="derrubar_primario" data-on="primario_caiu">Derrubar o primário</button>
+        <button data-a="promover" data-on="promovido">Promover o standby</button>
+        <span class="sep"></span>
+        <button data-k="replicacao" data-v="sincrona-30">Síncrona 30 km</button>
+        <button data-k="replicacao" data-v="sincrona-400">Síncrona 400 km</button>
+        <span class="sep"></span>
+        <button class="mini" data-a="voltar_inicio" title="o primário de volta no site A e um standby novo no B (refeito a partir do primário)">Voltar ao início</button></div></div>
+      <div class="prob"><div class="t">5.7 · O apagamento <i>· a réplica copia o erro; o PITR desfaz</i></div><div class="linha">
+        <button class="perigo" data-a="apagar">Apagar as ordens do dia</button>
+        <button data-a="restaurar" data-on="restaurado" title="o PITR pela hora: até 1 s antes do DELETE (as ordens desse segundo ficam de fora: o RPO)">Restaurar até antes do apagamento</button>
+        <button data-a="restaurar_wal" data-on="restaurado_wal" title="o cofre acha a transação do DELETE no WAL arquivado (pg_waldump) e restaura até logo antes dela: nenhuma ordem fica de fora">Restaurar até o DELETE, pelo WAL</button>
+        <button data-a="devolver" data-on="devolvido" title="copia da cópia restaurada para o primário só as ordens que faltam; as novas ficam; o standby recebe pelo WAL">Devolver as ordens à produção</button>
+        <span class="sep"></span>
+        <button class="mini" data-a="descartar">Descartar a cópia</button></div></div>
+      <div class="prob"><div class="t">6.4 · O robô que derruba todos <i>· 6 instâncias</i></div><div class="linha">
+        <button data-k="celulas" data-v="false">Sem células</button>
+        <button class="perigo" data-k="robo" data-v="tog">Robô inunda</button>
+        <button data-k="celulas" data-v="true">Com células</button></div></div>
+    </div>
+    <div class="card res" id="resultados"><h2>Resultados</h2><div id="rvazio" class="num">Clique num botão para ver as medidas.</div>
+      <section id="r16" hidden></section><section id="r24" hidden></section><section id="r36" hidden></section><section id="r36t" hidden></section>
+      <section id="r44" hidden></section><section id="r57" hidden></section><section id="r64" hidden></section></div>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+let E = null;
+const TEMA_CHAVE = 'boleta:tema', VER_CHAVE = 'boleta:versao';
+function lerTema(){ try { return localStorage.getItem(TEMA_CHAVE) || 'escuro'; } catch { return 'escuro'; } }
+function aplicarTema(t){ document.documentElement.dataset.tema = t; const b=$('#tema'); if (b){ b.textContent = t==='escuro' ? '☀' : '☾'; b.title = t==='escuro' ? 'tema claro' : 'tema escuro'; } }
+aplicarTema(lerTema());
+const v = n => getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim();
+const COR = {get ok(){ return [v('okf'), v('ok')]; }, get am(){ return [v('amf'), v('am')]; }, get er(){ return [v('erf'), v('er')]; }};
+const br = (x, d=1) => x==null ? '—' : Number(x).toLocaleString('pt-BR',{maximumFractionDigits:d, minimumFractionDigits:0});
+const fmt = ms => ms==null ? '—' : ms>=1000 ? br(ms/1000)+' s' : br(ms, ms<10?1:0)+' ms';
+const itens = l => (l && l.itens) || l || [];
+
+// ---- as ações
+let ocupado = false;
+function acao(corpo){
+  ocupado = true; document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  return fetch('/acao',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)}).then(r=>r.json())
+    .then(e=>{ if (e.erro){ alert(e.erro); return; } E=e; desenha(); })
+    .catch(e=>alert('o painel não respondeu: '+e))
+    .finally(()=>{ ocupado=false; document.querySelectorAll('button').forEach(b=>b.disabled=false); });
+}
+$('#zerar').onclick = () => { definirVersao(1); acao({acao:'zerar'}); };
+$('#carga').onclick = () => acao({acao:'carga', valor: !E.carga.ligada});
+$('#taxa').onchange = e => acao({acao:'taxa', valor:+e.target.value});
+$('#tema').onclick = () => { const t = lerTema()==='escuro' ? 'claro' : 'escuro'; try { localStorage.setItem(TEMA_CHAVE, t); } catch {} aplicarTema(t); desenha(); };
+
+// as versões dos slides: cada uma liga as decisões até ela (o painel faz no servidor), sem mexer nas falhas
+const VERSOES = {1:'v1 · N instâncias com cotas, um banco, um site', 2:'v2 · N+1 e o standby', 3:'v3 · check L7, o segundo site e o endereço fixo',
+  4:'v4 · o standby síncrono perto (30 km)', 5:'v5 · o backup com PITR (e o warm standby em outra região, no desenho)', 6:'v6 · as células'};
+function lerVersao(){ try { return +(localStorage.getItem(VER_CHAVE) || 1); } catch { return 1; } }
+function definirVersao(n){ try { localStorage.setItem(VER_CHAVE, n); } catch {} }
+for (let n=1; n<=6; n++){ const b=document.createElement('button'); b.textContent='v'+n; b.dataset.versao=n; b.title=VERSOES[n];
+  b.onclick=()=>{ definirVersao(n); acao({acao:'versao', valor:n}); }; $('#versoes').append(b); }
+const alvoDaVersao = n => ({na_roda: n>=6?6:n>=2?4:3, check: n>=3?'l7':'l4', sincrono: n>=4, km: n>=4?30:400, celulas: n>=6, linha_unica:false});
+function versaoAtual(){
+  if (!E) return null; const d=E.decisoes, n=lerVersao(), a=alvoDaVersao(n);
+  return Object.keys(a).every(k=>d[k]===a[k]) ? n : null;
+}
+
+document.querySelectorAll('#controles button').forEach(b => b.onclick = () => {
+  if (b.dataset.a==='zerar') definirVersao(1);
+  if (b.dataset.a) return acao({acao:b.dataset.a, valor: b.dataset.v ?? null});
+  const k=b.dataset.k; let val=b.dataset.v;
+  if (val==='tog') val = !ligado(k);
+  else if (val==='true' || val==='false') val = val==='true';
+  else if (/^\d+$/.test(val)) val = +val;
+  if (k==='troca_modo' && E.troca.modo===val) val=null;
+  acao({acao:k, valor:val});
+});
+function ligado(k){
+  return {travar:!!E.falhas.travada, bolsa_oscila:E.falhas.bolsa_oscila, cair_site_a:E.falhas.site_a_caiu, derrubar:!!E.falhas.derrubada,
+          robo:E.carga.robo_extra>0, linha:E.decisoes.linha_unica}[k];
+}
+function valorAtual(k){
+  const d=E.decisoes;
+  return {check: d.celulas ? null : d.check, troca_modo:E.troca.modo, na_roda:String(d.na_roda), celulas:String(d.celulas), linha:String(d.linha_unica),
+          replicacao:`${d.sincrono?'sincrona':'assincrona'}-${d.km}`}[k];
+}
+
+// ---- medidas
+const nivelJ = j => !j || !(j.ok_s+j.erro_s) ? null : (j.pct_erro>0.1 || (j.p95??0)>1500) ? 'er' : ((j.p95??0)>300 || j.pct_erro>0.005) ? 'am' : 'ok';
+
+// ---- o diagrama
+function seta(x1,y1,x2,y2,cor,{trac=false,rot='',x=false,f=0.5,ry=-6,larg=null}={}){
+  const c = cor ? COR[cor][1] : v('seta'), id=cor||'n';
+  let o=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${larg ?? (cor?3:2.2)}" ${trac?'stroke-dasharray="9 7"':''} marker-end="url(#ah_${id})"/>`;
+  const mx=x1+(x2-x1)*f, my=y1+(y2-y1)*f;
+  if (x) o+=`<text x="${mx}" y="${my+8}" text-anchor="middle" font-size="26" font-weight="700" fill="${COR.er[1]}">✕</text>`;
+  if (rot) o+=`<text x="${mx+6}" y="${my+ry}" font-size="12" font-weight="700" fill="${c}" paint-order="stroke" stroke="${v('card')}" stroke-width="4">${rot}</text>`;
+  return o;
+}
+function caixa(x,y,w,h,linhas,{nv=null,fill=null,trac=false,tipo='app',apagada=false}={}){
+  let f = fill || {app:v('ac3'),lb:v('card'),db:v('card'),cliente:v('cliente'),ext:v('card')}[tipo], s=v('bd2'), sw=2;
+  if (nv){ f=COR[nv][0]; s=COR[nv][1]; sw = nv==='ok'?2.5:3.5; }
+  const dash = trac ? 'stroke-dasharray="8 6"' : '', op = apagada ? 'opacity=".35"' : '';
+  let o=`<g ${op}>`;
+  if (tipo==='db'){ const ry=Math.min(13,h*.16);
+    o+=`<path d="M${x},${y+ry} L${x},${y+h-ry} A${w/2},${ry} 0 0 0 ${x+w},${y+h-ry} L${x+w},${y+ry}" fill="${f}" stroke="${s}" stroke-width="${sw}" ${dash}/><ellipse cx="${x+w/2}" cy="${y+ry}" rx="${w/2}" ry="${ry}" fill="${f}" stroke="${s}" stroke-width="${sw}" ${dash}/>`;
+  } else o+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${tipo==='lb'?6:10}" fill="${f}" stroke="${s}" stroke-width="${sw}" ${dash}/>`;
+  if (tipo==='cliente') o+=`<g fill="none" stroke="${v('mut')}" stroke-width="1.6"><circle cx="${x+14}" cy="${y+13}" r="4.5"/><path d="M${x+6},${y+27} a8,7 0 0 1 16,0"/></g>`;
+  const L = linhas.filter(Boolean); let yy = y + h/2 - (L.length-1)*8 + 4 + (tipo==='db'?6:0);
+  for (const [t,peso,tam,cor] of L){ o+=`<text x="${x+w/2}" y="${yy}" text-anchor="middle" font-size="${tam}" font-weight="${peso}" fill="${cor||v('ink')}">${t}</text>`; yy+=16; }
+  return o+'</g>';
+}
+const T=t=>[t,700,14], S=t=>[t,400,12], X=(t,nv)=>[t,700,12,nv?COR[nv][1]:null];
+const POSI = {api1:[372,70],api2:[492,70],api3:[372,150],api4:[492,150],api5:[372,230],api6:[492,230],api7:[372,310],api8:[492,310]};
+const IW=112, IH=66;
+
+function desenhaDiagrama(){
+  const d=E.decisoes, I=E.inst||{}, lb=E.lb||{}, B=E.banco||{}, J=E.janelas||{};
+  // a versão desenhada: a do botão, se as decisões batem com ela; senão, a que as decisões ligadas indicam
+  // a v2 só pelo N+1 do 2.4 (4 na roda com a carga da abertura), não por escolher 4 ou 8 instâncias no 1.6
+  const nMais1 = d.na_roda===4 && E.carga.taxa===150 && !(E.experimento||'').startsWith('1.6');
+  const V = versaoAtual() ?? (d.celulas ? 6 : d.sincrono ? (lerVersao()===5 ? 5 : 4) : d.check!=='l4' ? 3 : nMais1 ? 2 : 1);
+  const jo=J.ordens, cg=E.carga.ligada;
+  let o='<defs>'+Object.entries({n:v('seta'),ok:COR.ok[1],am:COR.am[1],er:COR.er[1]}).map(([k,c])=>`<marker id="ah_${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')+'</defs>';
+  const mostraB = V>=3 || !!E.troca.modo || B.primario==='pg-b';
+  const mostraStandby = V>=2 || d.sincrono || !!E.resultados.primario || B.primario==='pg-b';
+  const mostraCofre = V>=5 || !!E.resultados.apagamento;
+  const caiuA = E.falhas.site_a_caiu;
+  // as zonas
+  o+=`<rect x="10" y="20" width="170" height="440" fill="${v('faixa')}" stroke="${v('bd')}" stroke-dasharray="8 6"/><text x="20" y="38" font-size="13" font-weight="700" fill="${v('mut')}">CLIENTES</text>`;
+  o+=`<rect x="200" y="20" width="440" height="440" fill="${v('zona')}" stroke="${caiuA?v('er'):v('bd')}" stroke-width="${caiuA?3:1}"/><text x="210" y="38" font-size="13" font-weight="700" fill="${caiuA?v('er'):v('mut')}">SITE A · o datacenter principal${caiuA?' · CAIU':''}</text>`;
+  o+=`<g ${mostraB||mostraStandby?'':'opacity=".3"'}><rect x="840" y="20" width="250" height="440" fill="${v('zona')}" stroke="${v('bd')}" ${mostraB?'':'stroke-dasharray="8 6"'}/><text x="850" y="38" font-size="13" font-weight="700" fill="${v('mut')}">SITE B · o segundo site</text></g>`;
+  // os clientes
+  const tipos=[['varejo','Varejo','60% das ordens',60],['assessoria','Assessorias','25%',150],['robo','Robôs','15%'+(E.carga.robo_extra?` + ${br(E.carga.robo_extra,0)}/s`:''),240]];
+  for (const [t,nome,sub,y] of tipos) o+=caixa(28,y,135,66,[T(nome),S(sub), cg?X(`p95 ${fmt(J[t]?.p95)}`, nivelJ(J[t])):null],{tipo:'cliente', nv: cg?nivelJ(J[t]):null});
+  // a entrada: o endereço fixo ou o DNS
+  const fixo = E.troca.modo==='fixo', viaDns = E.troca.modo==='dns';
+  const entradaB = fixo ? (E.fixo.site_a||'').startsWith('DOWN') : (viaDns && E.troca.dns_aponta==='B');
+  if (mostraB || E.troca.modo){
+    if (viaDns) o+=caixa(28,350,135,80,[T('DNS'),S('home.boleta →'),X(E.troca.dns_aponta==='B'?'o site B':'o site A', E.troca.dns_aponta==='B'?'am':null),S(`TTL ${E.troca.ttl} s`)],{tipo:'lb'});
+    else o+=caixa(28,350,135,80,[T('Endereço fixo'),S('na frente dos sites'),X(`A ${E.fixo.site_a||'?'} · B ${E.fixo.site_b||'?'}`, entradaB?'am':'ok')],{tipo:'lb', fill:v('okf')});
+  } else o+=caixa(28,350,135,80,[T('Entrada'),S('um endereço só'),S('(o site A)')],{tipo:'lb'});
+  o+=`<line x1="95" y1="126" x2="95" y2="150" stroke="${v('seta')}" stroke-width="1.6"/><line x1="95" y1="216" x2="95" y2="240" stroke="${v('seta')}" stroke-width="1.6"/>`;
+  o+=seta(95,306,95,348,null,{larg:1.8, rot:'todos', f:0.45, ry:4});
+  // o load balancer do site A
+  const nomeChk = d.celulas ? ['Roteador','de células','por tipo de cliente'] : {l4:['Load balancer','check raso','(só a porta)'],l7:['Load balancer','check L7','(GET /health)'],profundo:['Load balancer','check profundo','(a sessão com a bolsa)']}[d.check];
+  const nLb = caiuA ? 'er' : cg ? nivelJ(jo) : null;
+  o+=seta(163,390,212,250, caiuA?'er':(entradaB?null:nLb), {trac:entradaB, x:caiuA&&!entradaB});
+  o+=caixa(212,200,135,100,[T(nomeChk[0]),S(nomeChk[1]),S(nomeChk[2]),S('HAProxy')],{tipo:'lb', nv:nLb});
+  // as instâncias
+  if (d.celulas){
+    const CEL=[['robôs',70,'er'],['varejo',150,'ok'],['assessorias',230,'ok']];
+    for (const [nome,y] of CEL){ const t = nome==='robôs'?'robo':nome==='varejo'?'varejo':'assessoria';
+      o+=`<rect x="362" y="${y-6}" width="252" height="${IH+12}" rx="12" fill="none" stroke="${v('roxo')}" stroke-width="2" stroke-dasharray="7 5"/><text x="620" y="${y+IH/2+4}" font-size="11" font-weight="700" fill="${v('roxo')}">${nome}</text>`; }
+  }
+  const be = n => d.celulas ? {api1:'be_robos',api2:'be_robos',api3:'be_varejo',api4:'be_varejo',api5:'be_assessorias',api6:'be_assessorias'}[n] : 'be_'+d.check;
+  const porInst = E.por_instancia||{};
+  for (const n of Object.keys(POSI)){
+    const [x,y]=POSI[n], s=I[n]||{}, est=((lb[be(n)]||{})[n]||'?');
+    const naRoda = est!=='MAINT' && est!=='?' && (!d.celulas || ['api1','api2','api3','api4','api5','api6'].includes(n));
+    const morta = !!s.erro, util = s.utilizacao??0;
+    let nv=null, l3=null;
+    if (morta){ nv='er'; l3=X('FORA DO AR','er'); }
+    else if (s.travada){ nv='er'; l3=X(est.startsWith('DOWN')?'travada · fora da roda':'TRAVADA','er'); }
+    else if (naRoda && est.startsWith('DOWN')){ nv='er'; l3=X('fora da roda (check)','er'); }
+    else if (naRoda){ nv = util>0.97?'er':util>0.8?'am':(cg||util>0)?'ok':null; l3=X(`${br(porInst[n]||0,0)} ordens/s`, null); }
+    o+=caixa(x,y,IW,IH,[T(n),S(naRoda||morta?`${s.cpus||1} vCPU · ${s.vagas||4} vagas`:'fora da roda'),l3],{nv, apagada:!naRoda&&!morta});
+    if (naRoda && !morta){ const w=IW-16; o+=`<rect x="${x+8}" y="${y+IH-9}" width="${w}" height="5" rx="2" fill="${v('linha')}"/><rect x="${x+8}" y="${y+IH-9}" width="${w*Math.min(1,util)}" height="5" rx="2" fill="${util>0.97?v('er'):util>0.8?v('am'):v('ok')}"/>`; }
+  }
+  o+=seta(347,250,368,250, nLb, {larg:2});
+  o+=`<text x="372" y="56" font-size="11" fill="${v('mut')}">a barra: a utilização das vagas de cada instância</text>`;
+  // o banco do site A
+  const no = (n) => B.a?.nome===n ? B.a : B.b?.nome===n ? B.b : null;
+  const papel = n => { const x=no(n); return !x ? '?' : !x.no_ar ? 'fora do ar' : x.papel; };
+  const nA = !no('pg-a')?.no_ar ? 'er' : papel('pg-a')==='primário' ? (cg?nivelJ(jo):'ok') : null;
+  // quantas ordens de hoje cada nó guarda (5.7: o DELETE some do primário e do standby)
+  const ord = n => { const q=no(n)?.ordens_do_dia; return q==null ? null : S(`${q.toLocaleString('pt-BR')} ordens`); };
+  o+=caixa(225,330,110,110,[T('PostgreSQL'),S('pg-a'),X(papel('pg-a'), nA),ord('pg-a')],{tipo:'db', nv:nA});
+  o+=seta(372,360,337,375, null, {larg:1.6});
+  // a bolsa
+  const bo=E.bolsa||{};
+  o+=caixa(680,60,130,74,[T('Bolsa'),S('simulada · ~50 ms'),bo.oscila?X('OSCILA (1 a 2 s)','er'):S(`${(bo.recebidas||0).toLocaleString('pt-BR')} ordens`)],{tipo:'ext', nv: bo.oscila?'er':null});
+  o+=seta(604,103,678,97, bo.oscila?'er':null, {larg:1.6});
+  o+=`<text x="745" y="150" text-anchor="middle" font-size="11" fill="${v('mut')}">o roteador de ordens</text><text x="745" y="164" text-anchor="middle" font-size="11" fill="${v('mut')}">de cada instância</text>`;
+  // o site B
+  if (mostraB){
+    const sb = I.apib1||{}, sb2=I.apib2||{}, recebe = entradaB;
+    o+=caixa(860,80,110,70,[T('Load balancer'),S('do site B'),recebe?X('recebe as ordens','ok'):S('em espera')],{tipo:'lb', nv: recebe?'ok':null});
+    o+=caixa(860,175,100,56,[T('apib1'),sb.erro?X('fora do ar','er'):S(`${br(porInst.apib1||0,0)} ordens/s`)],{nv: sb.erro?'er':recebe?'ok':null});
+    o+=caixa(975,175,100,56,[T('apib2'),sb2.erro?X('fora do ar','er'):S(`${br(porInst.apib2||0,0)} ordens/s`)],{nv: sb2.erro?'er':recebe?'ok':null});
+    o+=seta(163,405,858,120, recebe?'ok':null, {trac:!recebe, f:0.62, rot: recebe?'→ site B':'', ry:-4, larg:1.6});
+  }
+  if (mostraStandby || mostraB){
+    const nB = !no('pg-b')?.no_ar ? 'er' : papel('pg-b')==='primário' ? 'am' : null;
+    o+=caixa(915,330,120,110,[T('PostgreSQL'),S('pg-b'),X(papel('pg-b'), nB),mostraStandby?ord('pg-b'):null],{tipo:'db', nv:nB, trac:!mostraStandby});
+    const r=B.replicacao, link=B.link, lag=r?.flush_lag_ms;
+    const rot = `${B.sincrono?'SÍNCRONA':'assíncrona'} · ${B.km} km${lag!=null?` · atraso ${fmt(lag)}`:''}${link?'':' · LINK CAIU'}`;
+    const nR = !link ? 'er' : r ? 'ok' : (B.primario==='pg-b' ? null : 'er');
+    if (B.primario==='pg-b') o+=seta(915,380,337,380, null, {trac:true, rot:'(o standby velho só volta refeito)', f:0.35, ry:-8});
+    else o+=seta(337,385,913,385, nR, {trac:!B.sincrono, x:!link, rot, f:0.32, ry:-8});
+  }
+  // v5: o cofre (backup base + WAL arquivado) e o warm standby em outra região (só no desenho)
+  o+=`<rect x="200" y="475" width="890" height="130" fill="${v('faixa')}" stroke="${v('bd')}" stroke-dasharray="8 6" ${mostraCofre?'':'opacity=".35"'}/><text x="210" y="493" font-size="13" font-weight="700" fill="${v('mut')}" ${mostraCofre?'':'opacity=".5"'}>OS DADOS FORA DO CAMINHO</text>`;
+  if (mostraCofre){
+    const pr=E.resultados.pitr;
+    o+=caixa(225,505,190,84,[T('Cofre do PITR'),S(`backup base ${B.base_em?B.base_em.slice(11,16)+' UTC':'…'}`),S(`WAL arquivado: ${!B.ultimo_wal_arquivado?'…':/^[0-9A-F]{24}$/.test(B.ultimo_wal_arquivado)?'…'+B.ultimo_wal_arquivado.slice(-6):B.ultimo_wal_arquivado}`)],{tipo:'ext'});
+    o+=seta(280,441,300,503, null, {trac:true, larg:1.6, rot:'WAL', f:0.4});
+    o+=caixa(450,505,190,84,[T('Cópia restaurada'),S(pr?(pr.rodando?'restaurando…':`até ${pr.alvo}`):(B.restauracao||'—')),pr&&!pr.rodando?X(`${(pr.voltaram||0).toLocaleString('pt-BR')} ordens de volta`,'ok'):null],{tipo:'db', nv: pr&&!pr.rodando?'ok':null, trac:!pr});
+    if (E.resultados.devolucao) o+=seta(470,503,330,437,'ok', {larg:2, rot:'as que faltavam', f:0.5, ry:-6});
+    o+=caixa(860,505,210,84,[T('Warm standby'),S('em outra região'),S('(só no desenho)')],{tipo:'db', trac:true});
+    o+=`<text x="660" y="535" font-size="11.5" fill="${v('mut')}">imutável e fora da rede</text><text x="660" y="551" font-size="11.5" fill="${v('mut')}">(só no desenho)</text>`;
+  }
+  $('#svg').innerHTML=o;
+  const ver = versaoAtual();
+  $('#titdiag').textContent = 'A Boleta · ' + (ver ? VERSOES[ver] : `${d.na_roda} instâncias · ${d.linha_unica?'limite numa linha':'cotas'} · ${d.celulas?'células':({l4:'check raso',l7:'check L7',profundo:'check profundo'})[d.check]} · ${d.sincrono?'síncrona':'assíncrona'} a ${d.km} km`);
+}
+
+// ---- os gráficos (os últimos 60 s, um ponto por segundo)
+function eixo(el, W){ const r=el.getBoundingClientRect(); const H = r.width>0 && r.height>0 ? Math.max(100, Math.round(W*r.height/r.width)) : 150;
+  if (el.getAttribute('viewBox')!==`0 0 ${W} ${H}`) el.setAttribute('viewBox', `0 0 ${W} ${H}`); return H; }
+function graficoVazao(serie){
+  const el=$('#gvazao'), W=520, H=eixo(el,W), pad=34;
+  const max=Math.max(50,...serie.map(x=>x.ok+x.erro));
+  const Xp=i=>pad+i*(W-pad-6)/(serie.length-1), Y=q=>H-18-(q/max)*(H-30);
+  let o=`<line x1="${pad}" y1="${H-18}" x2="${W-6}" y2="${H-18}" stroke="${v('bd')}"/>`;
+  for (const g of [max/2,max]) o+=`<line x1="${pad}" y1="${Y(g)}" x2="${W-6}" y2="${Y(g)}" stroke="${v('linha')}"/><text x="${pad-4}" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="${v('mut')}">${br(g,0)}</text>`;
+  let area=`M${Xp(0)},${H-18}`; serie.forEach((x,i)=>{ area+=` L${Xp(i)},${Y(x.erro)}`; }); area+=` L${Xp(serie.length-1)},${H-18} Z`;
+  o+=`<path d="${area}" fill="${v('erf')}" stroke="${v('er')}" stroke-width="1"/>`;
+  let dd=''; serie.forEach((x,i)=>{ dd+=(dd?' L':'M')+Xp(i)+','+Y(x.ok); });
+  o+=`<path d="${dd}" fill="none" stroke="${v('verde')}" stroke-width="2.5"/>`;
+  o+=`<text x="${W-6}" y="${H-4}" font-size="10" text-anchor="end" fill="${v('mut')}">últimos 60 s · verde: aceitas/s · vermelho: recusadas/s</text>`;
+  el.innerHTML=o;
+}
+function graficoP95(serie){
+  const el=$('#gp95'), W=520, H=eixo(el,W), pad=40;
+  const ps=serie.map(x=>x.p95).filter(x=>x!=null); const max=Math.max(50,...ps);
+  const Xp=i=>pad+i*(W-pad-6)/(serie.length-1), Y=q=>H-18-(Math.min(q,max)/max)*(H-30);
+  let o=`<line x1="${pad}" y1="${H-18}" x2="${W-6}" y2="${H-18}" stroke="${v('bd')}"/>`;
+  for (const g of [max/2,max]) o+=`<line x1="${pad}" y1="${Y(g)}" x2="${W-6}" y2="${Y(g)}" stroke="${v('linha')}"/><text x="${pad-4}" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="${v('mut')}">${fmt(g)}</text>`;
+  for (const [k,cor,tr] of [['p50',v('mut'),true],['p95',v('azul'),false]]){
+    let dd=''; serie.forEach((x,i)=>{ if (x[k]==null) return; dd+=(dd?' L':'M')+Xp(i)+','+Y(x[k]); });
+    o+=`<path d="${dd}" fill="none" stroke="${cor}" stroke-width="${tr?1.5:2.5}" ${tr?'stroke-dasharray="5 4"':''}/>`; }
+  o+=`<text x="${W-6}" y="${H-4}" font-size="10" text-anchor="end" fill="${v('mut')}">últimos 60 s · azul: p95 · tracejado: p50</text>`;
+  el.innerHTML=o;
+}
+function numeros(){
+  const j=E.janelas.ordens;
+  $('#nvazao').innerHTML = (j.ok_s+j.erro_s) ? `<b>${br(j.ok_s,0)}</b> aceitas/s · <b class="${j.erro_s?'er':''}">${br(j.erro_s,0)}</b> recusadas/s` +
+    (j.erro_s ? ` <span class="er">(${[['sem vaga',j.sem_vaga_s],['sem servidor (503 do load balancer)',j.sem_servidor_s],['timeout',j.timeout_s],['outros',j.outros_s]].filter(x=>x[1]>0).map(x=>`${br(x[1],0)} ${x[0]}`).join(' · ')})</span>` : '')
+    : (E.carga.ligada ? 'esperando a primeira medida…' : 'sem carga (ligue "Carga contínua" no alto)');
+  const c=E.janelas.commit;
+  $('#np95').innerHTML = j.p95!=null ? `p95 <b>${fmt(j.p95)}</b> · p50 <b>${fmt(j.p50)}</b>` + (c.p50!=null?` · <span>COMMIT p50 ${fmt(c.p50)} · p95 ${fmt(c.p95)}</span>`:'') : '—';
+}
+
+// ---- resultados
+function mostra(id, html){ const s=$(id); s.hidden=!html; if (html) s.innerHTML=html; }
+function curvaSvg(C, chaves, eixo){
+  const series=[[chaves[0],v('er'),'numa linha',false],[chaves[1],v('ok'),'cotas',false]]
+    .map(([k,cor,nome,tr])=>[itens(C[k]),cor,nome,tr,k]).filter(s=>s[0].length);
+  if (!series.length) return '';
+  const max=Math.max(100,...series.flatMap(s=>s[0].map(p=>p.vazao))); const X={1:60,2:190,4:320,8:450}, Y=q=>150-q/max*108;
+  let o=`<svg viewBox="0 0 520 172" style="width:100%"><line x1="40" y1="150" x2="510" y2="150" stroke="${v('bd')}"/>`;
+  for (const g of [max/2,max]) o+=`<line x1="40" y1="${Y(g)}" x2="510" y2="${Y(g)}" stroke="${v('linha')}"/><text x="36" y="${Y(g)+4}" font-size="10" text-anchor="end" fill="${v('mut')}">${br(g,0)}</text>`;
+  for (const n of [1,2,4,8]) o+=`<text x="${X[n]}" y="166" font-size="11" text-anchor="middle" fill="${v('mut')}">${n} ${eixo.un}</text>`;
+  // o rótulo do número: o ponto de cima o leva acima, o de baixo, abaixo (as duas curvas cheias se cruzam perto de 1 e 2)
+  const acima = (p,k) => { const o=series.find(s=>!s[3] && s[4]!==k), q=o && o[0].find(x=>(x.n??x.cpus)===(p.n??p.cpus)); return !q || p.vazao>=q.vazao; };
+  for (const [pts,cor,nome,tr,k] of series){ const kx = p => X[p.n ?? p.cpus];
+    o+=`<path d="${pts.map((p,i)=>(i?'L':'M')+kx(p)+','+Y(p.vazao)).join(' ')}" fill="none" stroke="${cor}" stroke-width="2.5" ${tr?'stroke-dasharray="6 4"':''}/>`;
+    o+=pts.map(p=>`<circle cx="${kx(p)}" cy="${Y(p.vazao)}" r="4" fill="${cor}"/>${tr?'':`<text x="${kx(p)}" y="${acima(p,k)?Y(p.vazao)-9:Y(p.vazao)+18}" font-size="12" font-weight="700" text-anchor="middle" fill="${cor}">${br(p.vazao,0)}</text>`}`).join(''); }
+  o+=`<text x="510" y="12" font-size="10.5" text-anchor="end" fill="${v('mut')}">ordens/s × ${eixo.nome} · vermelho: numa linha · verde: cotas</text></svg>`;
+  return o;
+}
+function desenhaResultados(){
+  const R=E.resultados||{}, J=E.janelas;
+  // 1.6
+  const C=R.curvas||{};
+  if (Object.keys(C).length){
+    const lin = (k,nome,col) => { const p=itens(C[k]); if (!p.length) return '';
+      return `<tr><td>${nome}</td>${[1,2,4,8].map(n=>{ const x=p.find(q=>(q.n??q.cpus)===n); return `<td class="n">${x?`<b>${br(x.vazao,0)}</b> <span class="obs">p95 ${fmt(x.p95)}${x.fora_s!=null?` · fora ${br(x.fora_s)} s`:''}</span>`:'…'}</td>`; }).join('')}</tr>`; };
+    const hor = itens(C.linha).length || itens(C.cotas).length, ver = itens(C.vertical_linha).length || itens(C.vertical_cotas).length;
+    mostra('#r16', `${hor?`<h3>1.6 · Mais instâncias: ordens/s com 1, 2, 4 e 8 instâncias de 1 vCPU</h3>${curvaSvg(C,['linha','cotas'],{nome:'instâncias',un:''})}`:''}
+      ${ver?`<h3>1.6 · Uma instância maior: ordens/s com <u>uma</u> instância de 1, 2, 4 e 8 vCPU</h3>${curvaSvg(C,['vertical_linha','vertical_cotas'],{nome:'vCPU de uma instância só',un:'vCPU'})}`:''}
+      <table><tr><th></th><th class="n">1</th><th class="n">2</th><th class="n">4</th><th class="n">8</th></tr>
+      ${lin('linha','instâncias · limite numa linha')}${lin('cotas','instâncias · cotas (lote de 2%)')}${lin('vertical_linha','vCPU numa instância · numa linha')}${lin('vertical_cotas','vCPU numa instância · cotas')}</table>
+      <p class="nota">Carga fechada: 1,5 cliente por vaga, mandando ordens sem parar (mede a vazão máxima). Cada instância tem 4 vagas por vCPU. "Fora": trocar o tamanho reinicia a instância; do clique até a primeira ordem aceita.</p>`);
+  } else mostra('#r16','');
+  // 2.4
+  const q=R.queda, d=E.decisoes, util = n => (E.inst[n]||{}).utilizacao;
+  const ativas = Object.keys(POSI).slice(0, d.na_roda);
+  if (q || E.carga.taxa===150){
+    const utilMed = ativas.filter(n=>!(E.inst[n]||{}).erro && n!==E.falhas.derrubada).map(util).filter(x=>x!=null), um = utilMed.length ? utilMed.reduce((a,b)=>a+b,0)/utilMed.length : null;
+    mostra('#r24', `<h3>2.4 · ${d.na_roda} na roda${q?`: a ${q.instancia} caiu às ${q.quando}`:''}</h3>
+      <table><tr><th></th><th class="n">ordens/s</th><th class="n">recusadas/s</th><th class="n">p95</th><th class="n">utilização média (das de pé)</th></tr>
+      ${q?`<tr><td>antes da queda (${q.na_roda} na roda)</td><td class="n">${br(q.antes.ok_s,0)}</td><td class="n">${br(q.antes.erro_s,0)}</td><td class="n">${fmt(q.antes.p95)}</td><td class="n">${br(q.utilizacao_antes*100,0)}%</td></tr>`:''}
+      <tr><td>agora</td><td class="n"><b>${br(J.ordens.ok_s,0)}</b></td><td class="n ${J.ordens.erro_s?'er':''}"><b>${br(J.ordens.erro_s,0)}</b></td><td class="n"><b>${fmt(J.ordens.p95)}</b></td><td class="n"><b>${um==null?'—':br(um*100,0)+'%'}</b></td></tr></table>
+      <p class="nota">As vagas são o limite explícito de cada instância (4 por vCPU): no .NET assíncrono, uma ordem esperando o banco ou a bolsa não segura uma thread, então o limite precisa estar no código. Sem vaga em 1 s: 503 "sem vaga".</p>`);
+  } else mostra('#r24','');
+  // 3.6 · o load balancer
+  const roda=E.roda||[];
+  if (roda.length || E.falhas.travada || E.falhas.bolsa_oscila){
+    const j=J.ordens, c=J.carteira;
+    mostra('#r36', `<h3>3.6 · O load balancer: ${({l4:'check raso (só a porta)',l7:'check L7 (GET /health)',profundo:'check profundo (a sessão com a bolsa)'})[d.check]}</h3>
+      <div class="kpis"><div><small>ordens ok/s</small><b>${br(j.ok_s,0)}</b></div><div><small>timeout/s (esperou 4 s)</small><b class="${j.timeout_s?'er':''}">${br(j.timeout_s,0)}</b></div>
+      <div><small>503/s sem servidor</small><b class="${j.sem_servidor_s?'er':''}">${br(j.sem_servidor_s,0)}</b></div><div><small>sem vaga/s</small><b class="${j.sem_vaga_s?'am':''}">${br(j.sem_vaga_s,0)}</b></div>
+      <div><small>carteira (não usa a bolsa)</small><b class="${c.erro_s?'er':'ok'}">${br(c.ok_s,0)} ok/s${c.erro_s?` · ${br(c.erro_s,0)} erros/s`:''}</b></div></div>
+      ${roda.slice(0,6).map(x=>`<div>• <b class="${x.saiu?'er':'ok'}">${x.servidor} ${x.saiu?'saiu da roda':'voltou à roda'}</b> (check ${({l4:'raso',l7:'L7',profundo:'profundo'})[x.check]}) <b style="font-size:16px">${br(x.s)} s</b> depois de "${x.clique}" <span class="obs">(${x.quando})</span></div>`).join('')}
+      <p class="nota">Check a cada 1 s; 2 falhas tiram da roda. O check raso só abre a porta (a instância travada aceita a conexão): ela fica na roda e as ordens dela esperam 4 s. O profundo testa a sessão com a bolsa: se a bolsa oscila, TODAS saem juntas, até a carteira, que nem usa a bolsa. O "fail-open" (o load balancer manter todas quando todas falham) não vem pronto no HAProxy: fica no desenho.</p>`);
+  } else mostra('#r36','');
+  // 3.6 · o relógio da troca
+  const tr=E.troca;
+  if (tr.modo){
+    const cl=tr.clientes||[];
+    mostra('#r36t', `<h3>3.6 · O relógio da troca: ${tr.modo==='dns'?`DNS com TTL ${tr.ttl} s (cada cliente guarda a resposta)`:'endereço fixo (o mesmo endereço; o caminho muda por baixo)'}</h3>
+      <div class="kpis"><div><small>desde a queda do site A</small><span class="grande">${tr.decorrido_s!=null?br(tr.decorrido_s)+' s':'—'}</span></div>
+      ${(tr.eventos||[]).map(e=>`<div><small>${e.o}</small><b>${br(e.s)} s</b></div>`).join('')}</div>
+      <div class="relogios">${cl.map(c=>`<div class="relogio"><div><b>${c.rotulo}</b></div><div class="r ${c.onde==='B'?'ok':(c.estado||'').startsWith('falhou')?'er':''}">${c.estado}</div>
+        <div class="d">${c.voltou_s!=null?`<b class="ok">no site B em ${br(c.voltou_s)} s</b>`:(c.detalhe||'')}</div><div class="d">${c.ok} ok · ${c.falhas} falhas</div></div>`).join('')}</div>
+      <p class="nota">${tr.modo==='dns'?'O DNS troca em ~3 s (2 sondas falham), mas cada cliente só pergunta de novo quando a resposta guardada vence: a troca leva de 3 s a TTL + 3 s, um cliente por vez.':'O endereço fixo (um HAProxy na frente dos dois sites) checa o site A a cada 1 s; 2 falhas e tudo vai para o B. O cliente não muda nada.'}</p>`);
+  } else mostra('#r36t','');
+  // 4.4
+  const P=R.primario, L=R.latencias||{};
+  if (P || Object.keys(L).length){
+    let h='<h3>4.4 · Derrubar o primário</h3>';
+    if (P) h+=`<div class="kpis"><div><small>replicação na queda</small><b>${P.sincrono?'SÍNCRONA':'assíncrona'} · ${P.km} km</b></div>
+      <div><small>confirmadas no último minuto</small><b>${(P.confirmadas||0).toLocaleString('pt-BR')}</b></div>
+      <div><small>confirmadas que SUMIRAM (RPO)</small><span class="grande ${P.perdidas?'er':P.perdidas===0?'ok':''}">${P.perdidas??(P.promovido?'?':'…')}</span></div>
+      <div><small>promovido</small><b>${P.promovido?`${P.promovido} (${br(P.promover_s)} s)`:'esperando o clique'}</b></div></div>
+      <p class="nota">O link entre os sites cai ${br(P.link_antes_s)} s antes do primário (num desastre, a rede costuma ir antes). Assíncrona: o primário segue confirmando sozinho e essas ordens se perdem. Síncrona: essas ordens esperam o standby e voltam sem confirmação (504); nenhuma confirmada some. Promover é decisão do operador: o primário velho só volta refeito como standby (nunca dois primários).</p>`;
+    const ord=['assíncrona · 400 km','síncrona · 30 km','síncrona · 400 km','assíncrona · 30 km'], ks=[...ord.filter(k=>L[k]), ...Object.keys(L).filter(k=>!ord.includes(k))];
+    if (ks.length) h+=`<table><tr><th>replicação</th><th class="n">ordem p50</th><th class="n">ordem p95</th><th class="n">COMMIT p50</th><th class="n">COMMIT p95</th><th class="n">atraso do standby</th></tr>
+      ${ks.map(k=>{ const x=L[k]; return `<tr><td>${k}</td><td class="n">${fmt(x.ordem_p50)}</td><td class="n">${fmt(x.ordem_p95)}</td><td class="n"><b>${fmt(x.commit_p50)}</b></td><td class="n">${fmt(x.commit_p95)}</td><td class="n">${fmt(x.lag_ms)}</td></tr>`; }).join('')}</table>
+      <p class="nota">A regra: ~1 ms de ida e volta a cada 100 km (a luz na fibra, ~200 km por ms, ida e volta). Síncrona: cada COMMIT espera essa ida e volta.</p>`;
+    mostra('#r44', h);
+  } else mostra('#r44','');
+  // 5.7
+  const A=R.apagamento, PI=R.pitr, DV=R.devolucao;
+  if (A){
+    mostra('#r57', `<h3>5.7 · O apagamento (${A.quando})</h3>
+      <div class="kpis"><div><small>apagadas no primário</small><span class="grande er">${A.apagadas.toLocaleString('pt-BR')}</span></div>
+      <div><small>o standby copiou o erro em</small><b class="er">${A.standby_ms!=null?fmt(A.standby_ms):'—'}</b></div>
+      <div><small>no primário: antes → depois</small><b>${(A.primario_antes??0).toLocaleString('pt-BR')} → ${(A.primario_depois??0).toLocaleString('pt-BR')}</b></div>
+      <div><small>no standby: antes → depois</small><b>${(A.standby_antes??0).toLocaleString('pt-BR')} → ${(A.standby_depois??0).toLocaleString('pt-BR')}</b></div></div>
+      ${PI?(PI.rodando?`<div class="am">restaurando até ${PI.alvo}… ${E.progresso||''}</div>`:`<div class="kpis"><div><small>restaurado até</small><b>${PI.alvo}</b> <span class="obs">${PI.pelo_wal?`(a ${PI.achado}, achada no WAL)`:`(${PI.segundos_antes} s antes)`}</span></div>
+        <div><small>voltaram</small><span class="grande ok">${PI.voltaram.toLocaleString('pt-BR')}</span></div>
+        <div><small>RTO (do clique à cópia respondendo)</small><b>${br(PI.rto_s)} s</b></div>
+        <div><small>${PI.pelo_wal?'RPO (parou na transação do erro)':'RPO (as do último segundo)'}</small><b class="${PI.perdidas?'am':'ok'}">${PI.perdidas} ordens</b></div></div>`):''}
+      ${DV?`<div class="kpis"><div><small>de volta à produção</small><span class="grande ok">${DV.devolvidas.toLocaleString('pt-BR')}</span></div>
+        <div><small>no primário: antes → depois</small><b>${(DV.primario_antes??0).toLocaleString('pt-BR')} → ${(DV.primario_depois??0).toLocaleString('pt-BR')}</b></div>
+        <div><small>no standby, pelo WAL, em</small><b>${DV.standby_ms!=null?fmt(DV.standby_ms):'—'}</b></div>
+        <div><small>no standby depois</small><b>${(DV.standby_depois??0).toLocaleString('pt-BR')}</b></div>
+        <div><small>a cópia de volta levou</small><b>${br(DV.segundos)} s</b></div></div>`:''}
+      <p class="nota">A réplica não é backup: copia o DELETE em milissegundos. O PITR parte do backup base e lê o WAL arquivado até a hora escolhida${PI?.pelo_wal?'; pelo WAL, o cofre acha a transação do DELETE (pg_waldump) e para logo antes dela: nenhuma ordem fica de fora':''}. O backup imutável e fora da rede fica no desenho.${DV?' A volta à produção copia da cópia só as ordens que faltam (as novas ficam); o WAL do primário leva essa volta ao standby, como qualquer gravação. O WAL antigo não serve para isso: reaplicá-lo repetiria o DELETE.':''}</p>`);
+  } else mostra('#r57','');
+  // 6.4
+  const RA=R.robo_antes;
+  if (d.celulas || E.carga.robo_extra || RA){
+    const tipos=[['varejo','Varejo'],['assessoria','Assessorias'],['robo','Robôs']];
+    mostra('#r64', `<h3>6.4 · ${d.celulas?'Com células (robôs: api1-2 · varejo: api3-4 · assessorias: api5-6)':'Sem células (todos nas mesmas 6 instâncias)'}${E.carga.robo_extra?` · o robô robo-07 manda +${br(E.carga.robo_extra,0)}/s`:''}</h3>
+      <table><tr><th></th>${RA?'<th class="n">antes do robô · p95</th>':''}<th class="n">agora · ok/s</th><th class="n">recusadas/s</th><th class="n">p95</th></tr>
+      ${tipos.map(([t,n])=>{ const j=J[t]; return `<tr><td>${n}</td>${RA?`<td class="n">${fmt(RA[t]?.p95)}</td>`:''}<td class="n"><b>${br(j.ok_s,0)}</b></td><td class="n ${j.erro_s?'er':''}">${br(j.erro_s,0)}</td><td class="n ${nivelJ(j)||''}"><b>${fmt(j.p95)}</b></td></tr>`; }).join('')}</table>
+      <p class="nota">As ordens do robô também disputam a linha do limite dele (o mesmo cliente): cada uma segura a vaga esperando a vez. Sem células, as vagas de todos acabam; com células, só as da célula dos robôs. O banco continua um só (os picos que sobram no varejo vêm dele).</p>`);
+  } else mostra('#r64','');
+  $('#rvazio').hidden = ['#r16','#r24','#r36','#r36t','#r44','#r57','#r64'].some(id=>!$(id).hidden);
+  $('#log').textContent = (E.log||[]).join('\n');
+}
+function desenhaBotoes(){
+  document.querySelectorAll('#controles button[data-k]').forEach(b=>{
+    const k=b.dataset.k, val=b.dataset.v;
+    b.classList.toggle('on', val==='tog' ? !!ligado(k) : valorAtual(k)===val);
+  });
+  const ex=E.experimento||'', R=E.resultados||{};
+  const on = {curva_linha: ex.startsWith('1.6 · medindo') && ex.includes('linha'), curva_cotas: ex.startsWith('1.6 · medindo') && ex.includes('cotas'),
+    vertical: ex.includes('instância maior'), n_justas: E.carga.taxa===150 && E.decisoes.na_roda===3, n_mais_1: E.carga.taxa===150 && E.decisoes.na_roda===4,
+    primario_caiu: !!R.primario && !R.primario.promovido, promovido: !!R.primario?.promovido, restaurado: !!R.pitr && !R.pitr.pelo_wal, restaurado_wal: !!R.pitr?.pelo_wal, devolvido: !!R.devolucao};
+  document.querySelectorAll('#controles button[data-on]').forEach(b=>b.classList.toggle('on', !!on[b.dataset.on]));
+  $('#ocupado').style.display = ex ? '' : 'none'; $('#ocupado').textContent = ex ? `rodando: ${ex}${E.progresso?' · '+E.progresso:''}` : '';
+  $('#modo').textContent = E.rotulo;
+  $('#carga').classList.toggle('on', E.carga.ligada); $('#carga').textContent = E.carga.ligada ? `Carga contínua: ${br(E.carga.taxa,0)}/s` : 'Carga contínua';
+  if (document.activeElement!==$('#taxa')){ const t=String(Math.round(E.carga.taxa)); if (![...$('#taxa').options].some(o=>o.value===t)) $('#taxa').append(new Option(t,t)); $('#taxa').value=t; }
+  const ver = versaoAtual(); document.querySelectorAll('#versoes button').forEach(b=>b.classList.toggle('on', +b.dataset.versao===ver));
+}
+function desenha(){ if (!E) return; desenhaDiagrama(); graficoVazao(E.series.ordens); graficoP95(E.series.ordens); numeros(); desenhaResultados(); desenhaBotoes(); }
+async function ciclo(){ try { if (!ocupado){ E = await (await fetch('/estado')).json(); desenha(); } } catch(e){ console.error(e); } setTimeout(ciclo, 700); }
+ciclo();
+</script>
+</body>
+</html>

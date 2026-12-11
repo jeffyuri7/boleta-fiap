@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    O que as peças da Boleta usam por baixo: o relógio, o JSON, as chamadas HTTP, o DNS, as vagas da instância, as cotas do
+    limite, o roteador de células e o banco em duas versões: o PostgreSQL de verdade (Npgsql com Dapper, no Docker) e o banco
+    simulado em memória, com a replicação, o arquivo de WAL e o PITR (o plano B, sem Docker, e os testes).
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Npgsql" Version="10.0.3" />
+    <PackageReference Include="Dapper" Version="2.1.89" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Boleta.Tests" />
+  </ItemGroup>
+</Project>

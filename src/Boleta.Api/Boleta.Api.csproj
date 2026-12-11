@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    A Boleta.Api: o home broker (a carteira) e o roteador de ordens (recebe a ordem, reserva o limite, grava e manda à bolsa).
+    No Docker roda em api1 … api8 (o site A) e apib1, apib2 (o site B); no plano B, o Boleta.Local sobe as dez no mesmo processo.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../Boleta.Comum/Boleta.Comum.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Boleta.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,268 @@
+# A Boleta da aula 5, em .NET 10, com peças de verdade. Suba com ./subir.sh e abra http://localhost:8085
+# As redes (10.85.x.0/24): "internet" (a única que sai para fora: o painel publica só a porta 8085), "site-a", "site-b",
+# "bolsa" e "gestao" (o painel fala com cada peça por ela). As outras são internas.
+# A imagem boleta-dotnet:local tem os três executáveis (a API, a bolsa simulada e o painel); cada serviço escolhe o seu.
+name: boleta
+
+x-boleta: &boleta
+  image: boleta-dotnet:local
+  build: .
+  environment: &ambiente { TZ: America/Sao_Paulo }
+
+# uma instância da Boleta.Api (o home broker + o roteador de ordens): 1 vCPU = 4 vagas (o 1.6 troca o tamanho pelo Docker)
+x-api: &api
+  <<: *boleta
+  command: ["dotnet", "/app/api/Boleta.Api.dll"]
+  cpus: 1.0
+  depends_on:
+    pg-a: { condition: service_healthy }
+    toxiproxy: { condition: service_started }
+    bolsa: { condition: service_started }
+
+# o PostgreSQL: os mesmos parâmetros nos dois nós (o papel de cada um vem do volume de controle; veja db/no.sh). O cofre do PITR
+# (db/pitr.sh) sobe com max_connections e max_wal_senders iguais: a restauração recusa valores menores que os do primário.
+x-postgres: &postgres
+  image: postgres:16-alpine
+  entrypoint: ["/bin/sh", "/db/no.sh"]
+  stop_signal: SIGINT          # parada rápida (fast shutdown): com o pool aberto, a "smart" esperaria para sempre
+  command:
+    - -c
+    - listen_addresses=*
+    - -c
+    - max_connections=500
+    - -c
+    - shared_buffers=128MB
+    - -c
+    - wal_level=replica
+    - -c
+    - max_wal_senders=10
+    - -c
+    - wal_keep_size=2048
+    - -c
+    - hot_standby=on
+    - -c
+    - archive_mode=on
+    - -c
+    - archive_command=test ! -f /arquivo/%f && cp %p /arquivo/%f || cmp -s %p /arquivo/%f
+    - -c
+    - archive_timeout=10
+    - -c
+    - wal_sender_timeout=10s
+    - -c
+    - wal_receiver_status_interval=1s
+    - -c
+    - max_wal_size=1GB
+    - -c
+    - log_min_messages=warning
+  environment:
+    TZ: UTC
+    POSTGRES_USER: boleta
+    POSTGRES_PASSWORD: boleta
+    POSTGRES_DB: boleta
+    POSTGRES_INITDB_ARGS: "--wal-segsize=1"
+  healthcheck: { test: ["CMD", "pg_isready", "-U", "boleta"], interval: 1s, retries: 120 }
+
+services:
+  # ───────────── os dados
+  pg-a:
+    <<: *postgres
+    environment:
+      TZ: UTC
+      POSTGRES_USER: boleta
+      POSTGRES_PASSWORD: boleta
+      POSTGRES_DB: boleta
+      POSTGRES_INITDB_ARGS: "--wal-segsize=1"
+      NOME: pg-a
+      PAPEL_INICIAL: primario
+    volumes:
+      - pg-a:/var/lib/postgresql/data
+      - arquivo:/arquivo
+      - controle:/controle
+      - ./db/no.sh:/db/no.sh:ro
+      - ./db/01-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/02-replicacao.sh:/docker-entrypoint-initdb.d/02-replicacao.sh:ro
+    networks:
+      site-a: { ipv4_address: 10.85.2.40 }
+      gestao: { ipv4_address: 10.85.9.40 }
+
+  # o standby, no site B: recebe o WAL do primário pelo link entre os sites (o proxy repl_a do Toxiproxy, com a latência da distância)
+  pg-b:
+    <<: *postgres
+    environment:
+      TZ: UTC
+      POSTGRES_USER: boleta
+      POSTGRES_PASSWORD: boleta
+      POSTGRES_DB: boleta
+      NOME: pg-b
+      PAPEL_INICIAL: "standby:10.85.3.10:15432"
+    depends_on:
+      pg-a: { condition: service_healthy }
+      toxiproxy: { condition: service_started }
+    volumes:
+      - pg-b:/var/lib/postgresql/data
+      - arquivo:/arquivo
+      - controle:/controle
+      - ./db/no.sh:/db/no.sh:ro
+    networks:
+      site-b: { ipv4_address: 10.85.3.40 }
+      gestao: { ipv4_address: 10.85.9.41 }
+
+  # o cofre do PITR: o backup base (na subida) e, quando o painel pede, a cópia restaurada até uma hora (db/pitr.sh)
+  pg-pitr:
+    image: postgres:16-alpine
+    entrypoint: ["/bin/sh", "/db/pitr.sh"]
+    stop_signal: SIGINT
+    environment: { TZ: UTC, POSTGRES_USER: boleta, POSTGRES_PASSWORD: boleta, POSTGRES_DB: boleta }
+    depends_on:
+      pg-a: { condition: service_healthy }
+    volumes:
+      - pitr:/var/lib/postgresql/data
+      - backup:/backup
+      - arquivo:/arquivo
+      - controle:/controle
+      - ./db/pitr.sh:/db/pitr.sh:ro
+    networks:
+      gestao: { ipv4_address: 10.85.9.45 }
+
+  # a rede entre as peças: a entrada do site A (o 3.6 derruba o site A aqui), as entradas do banco (banco_a, banco_b: 1 ms em cada
+  # sentido; a instância acha o primário entre as duas) e o link entre os sites (repl_a, repl_b: a replicação, com a distância)
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.12.0
+    environment: { LOG_LEVEL: error }
+    command: ["-host=10.85.9.10", "-port=8474", "-config=/config/toxiproxy.json"]
+    volumes: [ "./config/toxiproxy.json:/config/toxiproxy.json:ro" ]
+    networks:
+      internet: { ipv4_address: 10.85.1.10 }
+      site-a: { ipv4_address: 10.85.2.10 }
+      site-b: { ipv4_address: 10.85.3.10 }
+      gestao: { ipv4_address: 10.85.9.10 }
+
+  # ───────────── a bolsa (simulada)
+  bolsa:
+    <<: *boleta
+    command: ["dotnet", "/app/bolsa/Boleta.Bolsa.dll"]
+    networks:
+      bolsa: { ipv4_address: 10.85.5.50 }
+      gestao: { ipv4_address: 10.85.9.50 }
+
+  # ───────────── o site A: o HAProxy e as instâncias
+  haproxy-a:
+    image: haproxy:3.2.9-alpine
+    volumes: [ "./config/haproxy-a.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro", "./config/rota.map:/usr/local/etc/haproxy/rota.map:ro" ]
+    networks:
+      site-a: { ipv4_address: 10.85.2.11 }
+      gestao: { ipv4_address: 10.85.9.11 }
+
+  api1: &api1
+    <<: *api
+    environment: { <<: *ambiente, NOME: api1, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.21 }, bolsa: { ipv4_address: 10.85.5.21 }, gestao: { ipv4_address: 10.85.9.21 } }
+  api2:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api2, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.22 }, bolsa: { ipv4_address: 10.85.5.22 }, gestao: { ipv4_address: 10.85.9.22 } }
+  api3:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api3, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.23 }, bolsa: { ipv4_address: 10.85.5.23 }, gestao: { ipv4_address: 10.85.9.23 } }
+  api4:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api4, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.24 }, bolsa: { ipv4_address: 10.85.5.24 }, gestao: { ipv4_address: 10.85.9.24 } }
+  api5:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api5, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.25 }, bolsa: { ipv4_address: 10.85.5.25 }, gestao: { ipv4_address: 10.85.9.25 } }
+  api6:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api6, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.26 }, bolsa: { ipv4_address: 10.85.5.26 }, gestao: { ipv4_address: 10.85.9.26 } }
+  api7:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api7, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.27 }, bolsa: { ipv4_address: 10.85.5.27 }, gestao: { ipv4_address: 10.85.9.27 } }
+  api8:
+    <<: *api1
+    environment: { <<: *ambiente, NOME: api8, SITE: A, BANCO: "Host=10.85.2.10:5432,10.85.2.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-a: { ipv4_address: 10.85.2.28 }, bolsa: { ipv4_address: 10.85.5.28 }, gestao: { ipv4_address: 10.85.9.28 } }
+
+  # ───────────── o site B: o HAProxy (a entrada do site B, na "internet") e as duas instâncias de reserva
+  haproxy-b:
+    image: haproxy:3.2.9-alpine
+    volumes: [ "./config/haproxy-b.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" ]
+    networks:
+      internet: { ipv4_address: 10.85.1.30 }
+      site-b: { ipv4_address: 10.85.3.11 }
+      gestao: { ipv4_address: 10.85.9.13 }
+
+  apib1: &apib1
+    <<: *api
+    environment: { <<: *ambiente, NOME: apib1, SITE: B, BANCO: "Host=10.85.3.10:5432,10.85.3.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-b: { ipv4_address: 10.85.3.21 }, bolsa: { ipv4_address: 10.85.5.31 }, gestao: { ipv4_address: 10.85.9.31 } }
+  apib2:
+    <<: *apib1
+    environment: { <<: *ambiente, NOME: apib2, SITE: B, BANCO: "Host=10.85.3.10:5432,10.85.3.10:5433;Target Session Attributes=read-write;Host Recheck Seconds=1;Username=boleta;Password=boleta;Database=boleta;Maximum Pool Size=80;Command Timeout=0;Timeout=2;Max Auto Prepare=10", BOLSA: "http://10.85.5.50:9000" }
+    networks: { site-b: { ipv4_address: 10.85.3.22 }, bolsa: { ipv4_address: 10.85.5.32 }, gestao: { ipv4_address: 10.85.9.32 } }
+
+  # ───────────── a frente: o endereço que não muda (v3) e o DNS com TTL (o outro caminho do 3.6)
+  endereco-fixo:
+    image: haproxy:3.2.9-alpine
+    volumes: [ "./config/fixo.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" ]
+    networks:
+      internet: { ipv4_address: 10.85.1.12 }
+      gestao: { ipv4_address: 10.85.9.12 }
+
+  # a zona inicial do DNS (home.boleta → o site A, TTL 30 s), antes de o CoreDNS subir
+  dns-init:
+    <<: *boleta
+    command: ["dotnet", "/app/painel/Boleta.Painel.dll", "zona-inicial"]
+    volumes: [ "dns:/dns" ]
+    network_mode: none
+
+  coredns:
+    image: coredns/coredns:1.12.4
+    command: ["-conf", "/etc/coredns/Corefile"]
+    volumes: [ "./config/Corefile:/etc/coredns/Corefile:ro", "dns:/dns:ro" ]
+    depends_on: { dns-init: { condition: service_completed_successfully } }
+    networks:
+      internet: { ipv4_address: 10.85.1.13 }
+
+  # ───────────── o painel: a única porta publicada (8085). Fala com o Docker só para os contêineres do projeto boleta
+  # (derrubar e subir uma instância, trocar o tamanho dela, derrubar o primário, a restauração).
+  painel:
+    <<: *boleta
+    command: ["dotnet", "/app/painel/Boleta.Painel.dll"]
+    volumes: [ "dns:/dns", "controle:/controle", "/var/run/docker.sock:/var/run/docker.sock" ]
+    ports: [ "8085:8085" ]
+    depends_on: [ haproxy-a, haproxy-b, endereco-fixo, coredns, api1, api2, api3, api4, api5, api6, api7, api8, apib1, apib2, pg-b, pg-pitr ]
+    networks:
+      internet: { ipv4_address: 10.85.1.20, gw_priority: 1 }
+      gestao: { ipv4_address: 10.85.9.20 }
+
+  # ───────────── só para estudar, fora da aula: o pg-a no Mac, em 127.0.0.1:15432 (usuário, senha e banco: boleta).
+  # Não sobe com o ./subir.sh; suba com: docker compose -p boleta --profile estudo up -d banco-estudo
+  # O ./parar.sh também o apaga.
+  banco-estudo:
+    image: haproxy:3.2.9-alpine
+    profiles: ["estudo"]
+    volumes: [ "./config/estudo-banco.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" ]
+    ports: [ "127.0.0.1:15432:15432" ]
+    networks:
+      internet: { ipv4_address: 10.85.1.60, gw_priority: 1 }
+      gestao: { ipv4_address: 10.85.9.60 }
+
+volumes:
+  pg-a:
+  pg-b:
+  pitr:
+  arquivo:
+  backup:
+  controle:
+  dns:
+
+networks:
+  internet: { ipam: { config: [ { subnet: 10.85.1.0/24 } ] } }
+  site-a:   { internal: true, ipam: { config: [ { subnet: 10.85.2.0/24 } ] } }
+  site-b:   { internal: true, ipam: { config: [ { subnet: 10.85.3.0/24 } ] } }
+  bolsa:    { internal: true, ipam: { config: [ { subnet: 10.85.5.0/24 } ] } }
+  gestao:   { internal: true, ipam: { config: [ { subnet: 10.85.9.0/24 } ] } }

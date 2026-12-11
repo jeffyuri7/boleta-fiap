@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!--
+    O painel da demonstração: o diagrama ao vivo, os botões de cada demonstração, o gerador de ordens e as medições.
+    No Docker, fala com as peças de verdade (HAProxy, Toxiproxy, CoreDNS, PostgreSQL, a API de cada instância e o Docker,
+    só para os contêineres do projeto boleta). A página (painel.html) vai dentro do executável.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="../Boleta.Comum/Boleta.Comum.csproj" />
+    <EmbeddedResource Include="painel.html" LogicalName="painel.html" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Boleta.Tests" />
+    <InternalsVisibleTo Include="Boleta.Local" />
+  </ItemGroup>
+</Project>

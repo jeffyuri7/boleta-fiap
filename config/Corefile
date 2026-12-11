@@ -1,0 +1,9 @@
+# O DNS da Boleta: a zona boleta. (home.boleta → a entrada do site A ou a do site B).
+# O painel reescreve o arquivo da zona (no volume dns) e o CoreDNS relê a cada 1 s, quando o número de série muda.
+# Sem o plugin cache: o TTL que o cliente vê é o do registro.
+boleta:53 {
+  file /dns/db.boleta {
+    reload 1s
+  }
+  errors
+}

@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Boleta.Api/Boleta.Api.csproj" />
+    <Project Path="src/Boleta.Bolsa/Boleta.Bolsa.csproj" />
+    <Project Path="src/Boleta.Comum/Boleta.Comum.csproj" />
+    <Project Path="src/Boleta.Local/Boleta.Local.csproj" />
+    <Project Path="src/Boleta.Painel/Boleta.Painel.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Boleta.Tests/Boleta.Tests.csproj" />
+  </Folder>
+</Solution>
